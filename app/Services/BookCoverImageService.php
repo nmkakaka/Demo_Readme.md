@@ -4,7 +4,6 @@ namespace App\Services;
 
 use GdImage;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -22,7 +21,11 @@ class BookCoverImageService
     /** @var list<int> */
     private const QUALITY_STEPS = [82, 74, 66, 58, 50];
 
-    public function store(UploadedFile $file, string $disk = 'public'): string
+    public function __construct(
+        private readonly MediaStorageService $mediaStorage = new MediaStorageService,
+    ) {}
+
+    public function store(UploadedFile $file, ?string $disk = null): string
     {
         if (! function_exists('imagecreatefromstring')) {
             return $this->storeOriginal($file, $disk);
@@ -51,23 +54,18 @@ class BookCoverImageService
         }
 
         $path = self::DIRECTORY.'/'.Str::random(40).'.'.$encoded['extension'];
+        $mimeType = match ($encoded['extension']) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'image/jpeg',
+        };
 
-        if (! Storage::disk($disk)->put($path, $encoded['binary'])) {
-            throw new RuntimeException('Could not save the cover image.');
-        }
-
-        return $path;
+        return $this->mediaStorage->putBinary($path, $encoded['binary'], $mimeType, $disk);
     }
 
-    private function storeOriginal(UploadedFile $file, string $disk): string
+    private function storeOriginal(UploadedFile $file, ?string $disk): string
     {
-        $path = $file->store(self::DIRECTORY, $disk);
-
-        if ($path === false) {
-            throw new RuntimeException('Could not save the cover image.');
-        }
-
-        return $path;
+        return $this->mediaStorage->storeUploadedFile($file, self::DIRECTORY, $disk);
     }
 
     private function readUploadedContents(UploadedFile $file): ?string

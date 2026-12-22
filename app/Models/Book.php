@@ -288,6 +288,10 @@ class Book extends Model
      */
     public function coverUrl(): string
     {
+        if (is_string($this->image) && (str_starts_with($this->image, 'https://') || str_starts_with($this->image, 'http://'))) {
+            return $this->image;
+        }
+
         if ($this->image && Storage::disk('public')->exists($this->image)) {
             return Storage::disk('public')->url($this->image);
         }

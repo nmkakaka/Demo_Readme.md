@@ -94,6 +94,10 @@ class User extends Authenticatable
 
     public function avatarUrl(): ?string
     {
+        if (is_string($this->avatar) && (str_starts_with($this->avatar, 'https://') || str_starts_with($this->avatar, 'http://'))) {
+            return $this->avatar;
+        }
+
         if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
             return Storage::disk('public')->url($this->avatar);
         }

@@ -15,6 +15,8 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'media_disk' => env('MEDIA_DISK', env('BLOB_READ_WRITE_TOKEN') ? 'vercel_blob' : 'public'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
@@ -58,6 +60,14 @@ return [
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
             'report' => false,
+        ],
+
+        'vercel_blob' => [
+            'driver' => 'vercel_blob',
+            'token' => env('BLOB_READ_WRITE_TOKEN'),
+            'api_url' => rtrim((string) env('VERCEL_BLOB_API_URL', 'https://blob.vercel-storage.com'), '/'),
+            'api_version' => (string) env('VERCEL_BLOB_API_VERSION', '7'),
+            'access' => 'public',
         ],
 
     ],

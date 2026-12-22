@@ -9,11 +9,12 @@ use App\Models\BookCover;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -120,7 +121,7 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function updateProfile(Request $request): RedirectResponse
+    public function updateProfile(Request $request, MediaStorageService $mediaStorage): RedirectResponse
     {
         $request->session()->flash('dashboard_tab', 'ho-so');
 
@@ -138,11 +139,12 @@ class DashboardController extends Controller
         ]);
 
         if ($request->hasFile('avatar')) {
-            $avatarPath = $request->file('avatar')->store('avatars', 'public');
+            $avatarFile = $request->file('avatar');
+            if ($avatarFile instanceof UploadedFile) {
+                $avatarPath = $mediaStorage->storeUploadedFile($avatarFile, 'avatars');
 
-            if ($avatarPath !== false) {
                 if ($user->avatar) {
-                    Storage::disk('public')->delete($user->avatar);
+                    $mediaStorage->delete($user->avatar);
                 }
 
                 $user->avatar = $avatarPath;
@@ -158,13 +160,13 @@ class DashboardController extends Controller
             ->with('status', __('Profile information updated.'));
     }
 
-    public function destroyAvatar(Request $request): RedirectResponse
+    public function destroyAvatar(Request $request, MediaStorageService $mediaStorage): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
+            $mediaStorage->delete($user->avatar);
             $user->avatar = null;
             $user->save();
         }

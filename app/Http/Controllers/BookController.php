@@ -6,13 +6,13 @@ use App\Models\Book;
 use App\Models\BookCover;
 use App\Services\BookCoverImageService;
 use App\Services\BookCoverService;
+use App\Services\MediaStorageService;
 use DomainException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +21,7 @@ class BookController extends Controller
     public function __construct(
         private readonly BookCoverService $bookCoverService,
         private readonly BookCoverImageService $bookCoverImageService,
+        private readonly MediaStorageService $mediaStorage,
     ) {}
 
     // Lay danh sach, loc theo the loai, NXB, trang thai
@@ -86,7 +87,7 @@ class BookController extends Controller
         if ($request->hasFile('image')) {
             $imageFile = $request->file('image');
             if ($imageFile instanceof UploadedFile) {
-                $newPath = $this->bookCoverImageService->store($imageFile, 'public');
+                $newPath = $this->bookCoverImageService->store($imageFile);
                 $validated['image'] = $newPath;
             }
         }
@@ -113,7 +114,7 @@ class BookController extends Controller
             });
         } catch (\Throwable $exception) {
             if ($newPath !== null) {
-                Storage::disk('public')->delete($newPath);
+                $this->mediaStorage->delete($newPath);
             }
 
             throw $exception;
@@ -173,7 +174,7 @@ class BookController extends Controller
         unset($validated['image']);
         $imageFile = $request->file('image');
         if ($imageFile instanceof UploadedFile) {
-            $newPath = $this->bookCoverImageService->store($imageFile, 'public');
+            $newPath = $this->bookCoverImageService->store($imageFile);
             $validated['image'] = $newPath;
         }
 
@@ -244,7 +245,7 @@ class BookController extends Controller
             });
         } catch (DomainException $exception) {
             if ($newPath !== null) {
-                Storage::disk('public')->delete($newPath);
+                $this->mediaStorage->delete($newPath);
             }
 
             return response()->json([
@@ -256,17 +257,17 @@ class BookController extends Controller
             ], 422);
         } catch (\Throwable $exception) {
             if ($newPath !== null) {
-                Storage::disk('public')->delete($newPath);
+                $this->mediaStorage->delete($newPath);
             }
             throw $exception;
         }
 
-        if ($newPath !== null && $oldPath !== null) {
-            $oldPath = str_starts_with($oldPath, '/storage/')
+        if ($newPath !== null && is_string($oldPath) && $oldPath !== '') {
+            $normalizedOldPath = str_starts_with($oldPath, '/storage/')
                 ? substr($oldPath, strlen('/storage/'))
                 : $oldPath;
-            if (str_starts_with($oldPath, 'books/')) {
-                Storage::disk('public')->delete($oldPath);
+            if (str_contains($oldPath, '.blob.vercel-storage.com/') || str_starts_with($normalizedOldPath, 'books/')) {
+                $this->mediaStorage->delete($oldPath);
             }
         }
 

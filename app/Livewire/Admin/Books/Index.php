@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\StockMovement;
 use App\Services\BookCoverImageService;
 use App\Services\BookCoverService;
+use App\Services\MediaStorageService;
 use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -15,7 +16,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -293,7 +293,7 @@ class Index extends Component
         $this->covers = array_values($this->covers);
     }
 
-    public function saveBook(BookCoverService $bookCoverService, BookCoverImageService $bookCoverImageService): void
+    public function saveBook(BookCoverService $bookCoverService, BookCoverImageService $bookCoverImageService, MediaStorageService $mediaStorage): void
     {
         Gate::authorize('admin');
 
@@ -405,7 +405,7 @@ class Index extends Component
 
         $newPath = null;
         if ($this->coverImage instanceof UploadedFile) {
-            $newPath = $bookCoverImageService->store($this->coverImage, 'public');
+            $newPath = $bookCoverImageService->store($this->coverImage);
         }
 
         $oldPath = null;
@@ -470,7 +470,7 @@ class Index extends Component
             });
         } catch (DomainException|InvalidArgumentException $exception) {
             if ($newPath !== null) {
-                Storage::disk('public')->delete($newPath);
+                $mediaStorage->delete($newPath);
             }
 
             $this->addError('covers', $exception->getMessage());
@@ -478,7 +478,7 @@ class Index extends Component
             return;
         } catch (\Throwable $exception) {
             if ($newPath !== null) {
-                Storage::disk('public')->delete($newPath);
+                $mediaStorage->delete($newPath);
             }
 
             throw $exception;
@@ -489,8 +489,8 @@ class Index extends Component
                 ? substr($oldPath, strlen('/storage/'))
                 : $oldPath;
 
-            if (str_starts_with($normalizedOldPath, 'books/')) {
-                Storage::disk('public')->delete($normalizedOldPath);
+            if (str_contains($oldPath, '.blob.vercel-storage.com/') || str_starts_with($normalizedOldPath, 'books/')) {
+                $mediaStorage->delete($oldPath);
             }
         }
 

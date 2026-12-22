@@ -82,7 +82,7 @@ Trong màn hình cấu hình trước khi bấm Deploy (hoặc **Settings → En
 | Khách hàng 2 | `thib@gmail.com` | `Password@123` |
 
 - **Đăng ký tài khoản mới khi `APP_ENV=production`**: mật khẩu phải dài tối thiểu 12 ký tự, gồm chữ hoa, chữ thường, số, ký tự đặc biệt và không nằm trong danh sách mật khẩu bị lộ.
-- **Tải ảnh mới lên (`storage/`)**: container Vercel là stateless và sẽ ngủ sau ~5 phút không có request; ảnh bìa demo có sẵn trong `public/images/demo/` luôn hiển thị bình thường, còn ảnh upload mới qua admin sẽ mất khi container khởi động lại.
+- **Tải ảnh mới lên (bìa sách, ảnh đại diện)**: hệ thống đã chuyển sang lưu vĩnh viễn trên **Vercel Blob** (store `demo-readme-md-media`, region `sin1`) thông qua biến `BLOB_READ_WRITE_TOKEN` do Vercel tự gắn vào project (`config/filesystems.php` + `App\Services\MediaStorageService`). Trên máy local không có token sẽ tự động dùng disk `public`.
 
 ---
 
