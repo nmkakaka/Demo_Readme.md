@@ -1121,7 +1121,7 @@ class BookSeeder extends Seeder
             mkdir($directory, 0755, true);
         }
 
-        foreach (['jpg', 'jpeg', 'png', 'webp'] as $extension) {
+        foreach (['jpg', 'jpeg', 'png', 'webp', 'svg'] as $extension) {
             if (file_exists("{$directory}/{$slug}.{$extension}")) {
                 return "images/demo/{$slug}.{$extension}";
             }

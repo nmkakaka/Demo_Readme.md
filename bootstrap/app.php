@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Tin cậy reverse proxy của Vercel để nhận diện đúng HTTPS (tránh lỗi CSRF 419 và Mixed Content)
+        $middleware->trustProxies(at: '*');
+
         // Apply the visitor's chosen language on every web request (Livewire updates included)
         $middleware->web(append: [
             SetLocale::class,
